@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Après le bac : quel chemin ?</title>
+<meta name="claude:search" content="Application animée pour les élèves de terminale sur les études supérieures en France. On choisit une filière et un parcours, puis on le voit se construire année par année, avec une visite automatique. Proche d’un schéma Parcoursup interactif.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:ital,wght@1,800&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff;--fg:#16211f;--mu:#56635f;--so:#eef2f1;--u:#0f8f72;--e:#007fa8;--l:#c85a1c;--g:#557f70;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121a19;--fg:#eef5f3;--mu:#a5b5b0;--so:#1e2927;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121a19;--fg:#eef5f3;--mu:#a5b5b0;--so:#1e2927;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:20px 16px 40px}
+h1{font:italic 800 clamp(2.4rem,9vw,4.2rem)/.95 "Barlow Condensed",sans-serif;margin:0 0 8px}
+h2{margin:0;font-size:1.4rem}
+p{margin:6px 0;max-width:68ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button{font:inherit;color:var(--fg);background:var(--so);border:2px solid transparent;border-radius:30px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--c,var(--fg));font-weight:700}
+button:focus-visible{outline:3px solid var(--e);outline-offset:2px}
+#stairs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:250px;margin-top:18px}
+.s{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:.8rem;color:var(--mu)}
+.b{background:var(--so);height:8px;border-radius:4px 4px 0 0;transition:height .5s,background .5s}
+.s.on .b{background:var(--c)}
+.s.d .b{border-top:7px solid var(--fg)}
+.s.now::before{content:"🎓";font-size:1.5rem;animation:hop .6s}
+@keyframes hop{50%{transform:translateY(-14px)}}
+#info{border-left:8px solid var(--c);background:var(--so);padding:12px 16px;min-height:128px;margin-top:14px}
+small{color:var(--mu)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Après le bac, quel chemin ?</h1>
+<p>Choisissez une filière puis un parcours. Chaque marche représente une année d’études ; le trait foncé marque un diplôme.</p>
+<div class="row" id="fil" aria-label="Filières"></div>
+<p id="about"></p>
+<div class="row" id="par" aria-label="Parcours"></div>
+<h2 id="name"></h2>
+<div id="stairs"></div>
+<div id="info" aria-live="polite"></div>
+<div class="row">
+<button id="prev">Année précédente</button>
+<button id="play"></button>
+<button id="next">Année suivante</button>
+</div>
+<p><b>Rien n’est définitif :</b> des passerelles existent entre les filières (par exemple BTS ou BUT vers une licence ou une école d’ingénieurs, prépa vers l’université).</p>
+<p><b>Santé, attention :</b> le gouvernement a annoncé le remplacement du PASS et de la L.AS par une licence santé à la rentrée 2027. Vérifiez les modalités sur Parcoursup.</p>
+<p><small>D’après le schéma Onisep 2021-2022 fourni, avec des durées santé actualisées. Durées minimales, sans redoublement ; les conditions d’accès varient selon les formations.</small></p>
+</main>
+<script>
+const F={u:["Université","Formations générales et professionnelles, et études de santé."],e:["Écoles spécialisées","Santé, social, art, architecture, commerce… Sélection fréquente à l’entrée."],l:["Lycée","Formations courtes et encadrées, à bac+2 ou bac+3."],g:["Grandes écoles","Ingénieurs, commerce, IEP, vétérinaire. Entrée sélective, après le bac ou après une prépa."]};
+// étape : [années, nom, explication, diplôme obtenu]
+const L=[3,"Licence","Des bases solides dans une discipline, avec une spécialisation progressive.","Licence (bac+3)"];
+const S=[1,"Première année santé","Accès sélectif aux études de santé.",""];
+const PR=[2,"Classe préparatoire (CPGE)","Rythme soutenu, puis concours d’entrée aux écoles.",""];
+const P={
+u:[["Licence",[L]],
+["Master",[L,[2,"Master","Spécialisation, stages et mémoire.","Master (bac+5)"]]],
+["Doctorat",[L,[2,"Master","Initiation à la recherche.","Master (bac+5)"],[3,"Doctorat","Trois ans de recherche et une thèse.","Doctorat (bac+8)"]]],
+["BUT",[[3,"BUT","En IUT : cours, projets et stages, très professionnel.","BUT (bac+3)"]]],
+["Professeur",[L,[2,"Master à l’INSPE","Concours désormais passé à bac+3, puis formation au métier.","Master (bac+5)"]]],
+["Médecin généraliste",[S,[5,"Études médicales","Cours et stages à l’hôpital.",""],[4,"Internat","Exercice encadré à l’hôpital et en cabinet.","Docteur en médecine (bac+10)"]]],
+["Médecin spécialiste",[S,[5,"Études médicales","Puis classement pour choisir la spécialité.",""],[6,"Internat","De 4 à 6 ans selon la spécialité.","Docteur en médecine (bac+10 à 12)"]]],
+["Dentiste",[S,[5,"Études dentaires","Théorie et pratique clinique.","Docteur en chirurgie dentaire (bac+6 minimum)"]]],
+["Pharmacien",[S,[5,"Études de pharmacie","Sciences du médicament et stages.","Docteur en pharmacie (bac+6 minimum)"]]],
+["Sage-femme",[S,[5,"École de maïeutique","Cours et stages en maternité.","Docteur en maïeutique (bac+6)"]]]],
+e:[["Infirmier",[[3,"Institut de formation (IFSI)","Alternance de cours et de stages.","Diplôme d’État, grade licence"]]],
+["Travail social",[[3,"École de travail social","Assistant social, éducateur spécialisé…","Diplôme d’État (bac+3)"]]],
+["Architecte",[[3,"Licence en école d’architecture","Projet, dessin, histoire, technique.","Diplôme d’études en architecture"],[2,"Master d’architecture","Approfondissement et mémoire.","Diplôme d’État d’architecte (bac+5)"]]]],
+l:[["BTS",[[2,"BTS","Formation technique avec stages, possible en apprentissage.","BTS (bac+2)"]]],
+["BTS + licence pro",[[2,"BTS","Acquérir un métier.","BTS (bac+2)"],[1,"Licence professionnelle","Une année de spécialisation.","Licence pro (bac+3)"]]],
+["DN MADE",[[3,"DN MADE","Métiers d’art et design.","DN MADE (bac+3)"]]],
+["DCG",[[3,"DCG","Comptabilité et gestion.","DCG (bac+3)"]]]],
+g:[["Ingénieur après prépa",[PR,[3,"École d’ingénieurs","Sciences, projets et stages.","Diplôme d’ingénieur (bac+5)"]]],
+["Ingénieur après le bac",[[5,"École d’ingénieurs","Prépa intégrée puis cycle ingénieur.","Diplôme d’ingénieur (bac+5)"]]],
+["Commerce",[PR,[3,"École de commerce","Gestion, langues, stages à l’étranger.","Diplôme d’école, grade master"]]],
+["Sciences Po (IEP)",[[5,"Institut d’études politiques","Droit, économie, histoire, science politique.","Diplôme d’IEP (bac+5)"]]],
+["Vétérinaire après prépa",[PR,[5,"École vétérinaire","Sciences animales et cliniques.","Docteur vétérinaire (bac+7)"]]]]};
+const $=i=>document.getElementById(i),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let f="u",p=0,y=1,auto=!calm;
+const years=()=>P[f][p][1].flatMap((s,i)=>Array.from({length:s[0]},(_,k)=>({s,first:k==0,end:k==s[0]-1})));
+for(let i=1;i<13;i++)$("stairs").insertAdjacentHTML("beforeend",`<div class="s"><div class="b" style="height:${i*15+10}px"></div>${i}</div>`);
+function chips(el,list,sel,go){el.replaceChildren(...list.map(([k,t])=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",k===sel);b.onclick=()=>{auto=false;go(k);draw()};return b}))}
+function draw(){
+const a=years(),c=a[y-1];
+document.body.style.setProperty("--c",`var(--${f})`);
+chips($("fil"),Object.keys(F).map(k=>[k,F[k][0]]),f,k=>{f=k;p=0;y=1});
+chips($("par"),P[f].map((x,i)=>[i,x[0]]),p,i=>{p=i;y=1});
+$("about").textContent=F[f][1];
+$("name").textContent=`${P[f][p][0]} : ${a.length} ans après le bac`;
+[...$("stairs").children].forEach((e,i)=>{e.className="s"+(i<y?" on":"")+(i<y&&a[i].end&&a[i].s[3]?" d":"")+(i==y-1?" now":"")});
+$("info").innerHTML=`<b>Année ${y} sur ${a.length} : ${c.s[1]}</b><p>${c.s[2]}</p>${c.end&&c.s[3]?`<p>✅ <b>Diplôme obtenu : ${c.s[3]}</b></p>`:""}`;
+$("play").textContent=auto?"Mettre en pause":"Lancer la visite automatique";
+}
+function move(d){
+y+=d;
+if(y>years().length){p=(p+1)%P[f].length;if(!p){const k=Object.keys(F);f=k[(k.indexOf(f)+1)%4]}y=1}
+if(y<1)y=1;
+draw()}
+$("prev").onclick=()=>{auto=false;move(-1)};
+$("next").onclick=()=>{auto=false;move(1)};
+$("play").onclick=()=>{auto=!auto;draw()};
+let wait=0;
+setInterval(()=>{if(!auto||document.hidden)return;const c=years()[y-1];if(++wait<(c.end?2:1))return;wait=0;move(1)},2200);
+draw();
+</script>
+</body>
+</html>
